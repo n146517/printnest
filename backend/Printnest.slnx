@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="Printnest.Common/Printnest.Common.csproj" />
+  <Project Path="Printnest.WebServices.Business/Printnest.WebServices.Business.csproj" />
+  <Project Path="Printnest.WebServices.DataAccess/Printnest.WebServices.DataAccess.csproj" />
+  <Project Path="Printnest.WebServices.RestAPI/Printnest.WebServices.RestAPI.csproj" />
+</Solution>

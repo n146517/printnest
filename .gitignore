@@ -1,0 +1,15 @@
+bin/
+obj/
+node_modules/
+.angular/
+dist/
+logs/
+uploads/
+**/config/appsettings.Development.json
+
+.vs/
+*.user
+*.suo
+.idea/
+build.log
+

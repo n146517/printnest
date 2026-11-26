@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Printnest.WebServices.Business\Printnest.WebServices.Business.csproj" />
+    <ProjectReference Include="..\Printnest.WebServices.DataAccess\Printnest.WebServices.DataAccess.csproj" />
+    <ProjectReference Include="..\Printnest.Common\Printnest.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="config\appsettings.json"><CopyToOutputDirectory>Always</CopyToOutputDirectory></None>
+    <None Update="config\appsettings.Development.json"><CopyToOutputDirectory>Always</CopyToOutputDirectory></None>
+  </ItemGroup>
+</Project>

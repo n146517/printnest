@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, shareReplay } from 'rxjs';
 import { Envelope } from '../models/models';
 
 /** Thin wrapper over HttpClient that unwraps the backend ApiResponse envelope. */
@@ -13,6 +13,15 @@ export class Api {
     let p = new HttpParams();
     for (const [k, v] of Object.entries(params ?? {})) if (v !== null && v !== undefined && v !== '') p = p.set(k, String(v));
     return this.http.get<Envelope<T>>(this.base + url, { params: p }).pipe(map(r => r.data));
+  }
+  private cache = new Map<string, { at: number; obs: Observable<unknown> }>();
+  /** GET that is shared and remembered for ttlMs (default 5 min). For public data that rarely changes (categories); avoids repeat calls on every page. */
+  getCached<T>(url: string, ttlMs = 300_000): Observable<T> {
+    const hit = this.cache.get(url);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.obs as Observable<T>;
+    const obs = this.get<T>(url).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    this.cache.set(url, { at: Date.now(), obs });
+    return obs;
   }
   post<T>(url: string, body: unknown = {}): Observable<T> { return this.http.post<Envelope<T>>(this.base + url, body).pipe(map(r => r.data)); }
   put<T>(url: string, body: unknown = {}): Observable<T> { return this.http.put<Envelope<T>>(this.base + url, body).pipe(map(r => r.data)); }

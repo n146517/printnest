@@ -16,7 +16,7 @@ public static class AppConfig
     public static int JwtExpiryMinutes { get; private set; } = 720;
 
     public static bool OtpDevMode { get; private set; }
-    public static string OtpDevCode { get; private set; } = "123456";
+    public static string OtpDevCode { get; private set; } = "1234";
     public static string OtpHmacKey { get; private set; } = string.Empty;
     public static int OtpTtlSeconds { get; private set; } = 300;
     public static int OtpCooldownSeconds { get; private set; } = 30;
@@ -32,6 +32,11 @@ public static class AppConfig
     public static string SmsUrl { get; private set; } = string.Empty;
     public static string SmsAuthHeader { get; private set; } = string.Empty;
 
+    /// <summary>Razorpay gateway. Online payment is offered only when both KeyId and KeySecret are set.</summary>
+    public static string RazorpayKeyId { get; private set; } = string.Empty;
+    public static string RazorpayKeySecret { get; private set; } = string.Empty;
+    public static string RazorpayWebhookSecret { get; private set; } = string.Empty;
+    public static bool OnlinePaymentEnabled => RazorpayKeyId.Length > 0 && RazorpayKeySecret.Length > 0;
     public static void LoadParameters(IConfiguration c)
     {
         DefaultConnectionString = Environment.GetEnvironmentVariable("PRINTNEST_DB_CONNECTION")
@@ -52,6 +57,7 @@ public static class AppConfig
 
         OtpDevMode = bool.TryParse(c["Otp:DevMode"], out var dm) && dm;
         OtpDevCode = c["Otp:DevCode"] ?? OtpDevCode;
+        if (OtpDevCode.Length != 4 || !OtpDevCode.All(char.IsDigit)) throw new InvalidOperationException("Otp:DevCode must be 4 digits.");
         OtpHmacKey = c["Otp:HmacKey"] ?? JwtKey;
         if (int.TryParse(c["Otp:TtlSeconds"], out var t)) OtpTtlSeconds = t;
         if (int.TryParse(c["Otp:CooldownSeconds"], out var cd)) OtpCooldownSeconds = cd;
@@ -60,6 +66,7 @@ public static class AppConfig
 
         SmtpHost = c["Smtp:Host"] ?? ""; SmtpUser = c["Smtp:User"] ?? ""; SmtpPassword = c["Smtp:Password"] ?? ""; SmtpFrom = c["Smtp:From"] ?? "";
         if (int.TryParse(c["Smtp:Port"], out var sp)) SmtpPort = sp;
+        RazorpayKeyId = c["Razorpay:KeyId"] ?? ""; RazorpayKeySecret = c["Razorpay:KeySecret"] ?? ""; RazorpayWebhookSecret = c["Razorpay:WebhookSecret"] ?? "";
         SmsUrl = c["Sms:Url"] ?? ""; SmsAuthHeader = c["Sms:AuthHeader"] ?? "";
     }
 }

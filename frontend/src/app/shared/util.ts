@@ -8,16 +8,23 @@ export { HttpParams };
 
 import { Address } from '../core/models/models';
 export const emptyAddress = (): Address => ({ label: 'Home', full_name: '', mobile: '', line1: '', line2: '', city: '', state: '', pincode: '' });
-/** Client-side address check (the server validates again). Returns an error message or null. */
-export function addressError(a: Address): string | null {
-  if (!a.full_name || a.full_name.trim().length < 2) return 'Enter the recipient name.';
-  if (!/^(\+?91|0)?[6-9][0-9]{9}$/.test((a.mobile || '').replace(/[\s-]/g, ''))) return 'Enter a valid 10-digit mobile number.';
-  if (!a.line1 || a.line1.trim().length < 3) return 'Enter address line 1.';
-  if (!a.city?.trim()) return 'Enter the city.';
-  if (!a.state?.trim()) return 'Enter the state.';
-  if (!/^[1-9][0-9]{5}$/.test((a.pincode || '').trim())) return 'Enter a valid 6-digit pincode.';
-  return null;
+export const INDIAN_STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+export const isMobile = (v: string | null | undefined) => /^(\+?91|0)?[6-9][0-9]{9}$/.test((v || '').replace(/[\s-]/g, ''));
+export const isEmail = (v: string | null | undefined) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test((v || '').trim());
+export const isName = (v: string | null | undefined) => /^[\p{L} .'-]{2,120}$/u.test((v || '').trim());
+/** Per-field address errors (empty object = valid). The server validates again. */
+export function addressErrors(a: Address): Partial<Record<keyof Address, string>> {
+  const e: Partial<Record<keyof Address, string>> = {};
+  if (!a.full_name?.trim()) e.full_name = 'Enter the recipient name.'; else if (!isName(a.full_name)) e.full_name = 'Name can contain letters and spaces only.';
+  if (!a.mobile?.trim()) e.mobile = 'Enter the mobile number.'; else if (!isMobile(a.mobile)) e.mobile = 'Enter a valid 10-digit mobile number starting with 6-9.';
+  if (!a.line1?.trim()) e.line1 = 'Enter house / flat no. and street.'; else if (a.line1.trim().length < 5) e.line1 = 'Address is too short.';
+  if (!a.city?.trim()) e.city = 'Enter the city.'; else if (!/^[\p{L} .-]{2,80}$/u.test(a.city.trim())) e.city = 'Enter a valid city name.';
+  if (!a.state?.trim()) e.state = 'Select the state.';
+  if (!a.pincode?.trim()) e.pincode = 'Enter the pincode.'; else if (!/^[1-9][0-9]{5}$/.test(a.pincode.trim())) e.pincode = 'Enter a valid 6-digit pincode.';
+  return e;
 }
+/** First address error message or null. */
+export function addressError(a: Address): string | null { return Object.values(addressErrors(a))[0] ?? null; }
 
 /** Hides internal customization rows (design preview image) from customer-facing lists. */
 export function shown<T extends { option_name: string }>(list: T[]): T[] { return list.filter(z => z.option_name !== 'Design preview'); }

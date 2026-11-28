@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Printnest.Common;
+using Printnest.Common.Caching;
 using Printnest.Common.DTOs;
 using Printnest.WebServices.DataAccess;
 using static Printnest.WebServices.Business.DBManagerDA;
@@ -21,7 +22,10 @@ public class AdminBL
         finally { ReleaseDBObject(da); }
     }
 
-    public DbResult Dashboard(long a) => Run(d => d.Dashboard(a));
+    /// <summary>Runs a write and, when it succeeds, clears the public catalog cache so customers see the change immediately.</summary>
+    private static DbResult Write(Func<AdminDA, DbResult> f) { var r = Run(f); if (r.IsSuccess) AppCache.Invalidate(); return r; }
+
+    public DbResult Dashboard(long a) => AppCache.GetOrLoad("admin:dashboard", TimeSpan.FromSeconds(30), () => Run(d => d.Dashboard(a)), versioned: false);
 
     // ---- categories ----
     public DbResult CategoryList(long a) => Run(d => d.CategoryList(a));
@@ -29,18 +33,18 @@ public class AdminBL
     {
         if (!Validate.Len(vo.Name, 2, 120)) return V("Category name must be 2-120 characters.");
         if (vo.Description is { Length: > 2000 }) return V("Description is too long.");
-        return Run(d => d.CategorySave(a, vo));
+        return Write(d => d.CategorySave(a, vo));
     }
-    public DbResult CategoryDelete(long a, long id) => Run(d => d.CategoryDelete(a, id));
+    public DbResult CategoryDelete(long a, long id) => Write(d => d.CategoryDelete(a, id));
 
     // ---- products ----
     public DbResult ProductList(long a, string? q, long? cat, int? page, int? size) => Run(d => d.ProductList(a, q, cat, page, size));
     public DbResult ProductGet(long a, long id) => Run(d => d.ProductGet(a, id));
-    public DbResult ProductDelete(long a, long id) => Run(d => d.ProductDelete(a, id));
+    public DbResult ProductDelete(long a, long id) => Write(d => d.ProductDelete(a, id));
     public DbResult ProductQuick(long a, ProductQuickVO vo)
     {
         if (vo.BasePrice is < 0) return V("Price cannot be negative.");
-        return Run(d => d.ProductQuick(a, vo));
+        return Write(d => d.ProductQuick(a, vo));
     }
     public DbResult ProductSave(long a, ProductSaveVO vo)
     {
@@ -80,7 +84,7 @@ public class AdminBL
                 else { o.Values = null; o.Groups = null; }
             }
         }
-        return Run(d => d.ProductSave(a, vo));
+        return Write(d => d.ProductSave(a, vo));
     }
 
     // ---- customers ----
@@ -117,8 +121,8 @@ public class AdminBL
 
     // ---- reviews ----
     public DbResult ReviewList(long a, string? q, string? status, int? page, int? size) => Run(d => d.ReviewList(a, q, status, page, size));
-    public DbResult ReviewStatus(long a, long id, bool approved) => Run(d => d.ReviewStatus(a, id, approved));
-    public DbResult ReviewDelete(long a, long id) => Run(d => d.ReviewDelete(a, id));
+    public DbResult ReviewStatus(long a, long id, bool approved) => Write(d => d.ReviewStatus(a, id, approved));
+    public DbResult ReviewDelete(long a, long id) => Write(d => d.ReviewDelete(a, id));
 
     // ---- coupons ----
     public DbResult CouponList(long a) => Run(d => d.CouponList(a));
@@ -141,13 +145,13 @@ public class AdminBL
         if (vo.Position is not (null or "hero" or "promo")) return V("Position must be hero or promo.");
         if (vo.Subtitle is { Length: > 300 } || vo.LinkUrl is { Length: > 300 } || vo.ImageUrl is { Length: > 400 }) return V("A banner field is too long.");
         if (vo.LinkUrl != null && vo.LinkUrl.Length > 0 && !(vo.LinkUrl.StartsWith('/') || vo.LinkUrl.StartsWith("https://") || vo.LinkUrl.StartsWith("http://"))) return V("Link must start with / or http(s)://");
-        return Run(d => d.BannerSave(a, vo));
+        return Write(d => d.BannerSave(a, vo));
     }
-    public DbResult BannerDelete(long a, long id) => Run(d => d.BannerDelete(a, id));
+    public DbResult BannerDelete(long a, long id) => Write(d => d.BannerDelete(a, id));
     public DbResult SettingsUpdate(long a, SettingsVO vo)
     {
         if (vo.Settings is null || vo.Settings.Count == 0) return V("No settings provided.");
         if (vo.Settings.Values.Any(v => v is { Length: > 2000 })) return V("A setting value is too long.");
-        return Run(d => d.SettingsUpdate(a, vo));
+        return Write(d => d.SettingsUpdate(a, vo));
     }
 }

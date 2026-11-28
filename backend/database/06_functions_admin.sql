@@ -124,11 +124,12 @@ begin
                 update product_option_values set label = trim(v->>'label'), price_adjust = coalesce((v->>'price_adjust')::numeric, 0),
                     price_mode = coalesce(v->>'price_mode', 'per_unit'), is_default = coalesce((v->>'is_default')::boolean, false),
                     is_active = coalesce((v->>'is_active')::boolean, true), sort_order = j,
-                    color_hex = nullif(v->>'color_hex', ''), image_url = nullif(v->>'image_url', '') where value_id = v_vid;
+                    color_hex = nullif(v->>'color_hex', ''), image_url = nullif(v->>'image_url', ''),
+                    unavailable_colours = coalesce(v->'unavailable_colours', '[]'::jsonb) where value_id = v_vid;
             else
-                insert into product_option_values (option_id, label, price_adjust, price_mode, is_default, is_active, sort_order, color_hex, image_url)
+                insert into product_option_values (option_id, label, price_adjust, price_mode, is_default, is_active, sort_order, color_hex, image_url, unavailable_colours)
                 values (v_oid, trim(v->>'label'), coalesce((v->>'price_adjust')::numeric, 0), coalesce(v->>'price_mode', 'per_unit'),
-                        coalesce((v->>'is_default')::boolean, false), coalesce((v->>'is_active')::boolean, true), j, nullif(v->>'color_hex', ''), nullif(v->>'image_url', '')) returning value_id into v_vid;
+                        coalesce((v->>'is_default')::boolean, false), coalesce((v->>'is_active')::boolean, true), j, nullif(v->>'color_hex', ''), nullif(v->>'image_url', ''), coalesce(v->'unavailable_colours', '[]'::jsonb)) returning value_id into v_vid;
             end if;
             v_vids := v_vids || v_vid;
         end loop;

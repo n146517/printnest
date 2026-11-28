@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --primary: #4338ca; --primary-dark: #3730a3; --primary-soft: #eef2ff; --accent: #f97316; --accent-dark: #ea580c;
   --text: #1e293b; --muted: #64748b; --border: #e2e8f0; --bg: #f8fafc; --white: #fff;
   --success: #16a34a; --danger: #dc2626; --warning: #d97706; --radius: 12px; --shadow: 0 1px 3px rgba(15,23,42,.08), 0 4px 14px rgba(15,23,42,.06);
@@ -87,3 +87,43 @@ table th { background: #f5f3ff; color: #6b21a8; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .reveal { animation: rise .5s ease both; }
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .btn { transition: none; } }
+
+/* ---------- Finishing ---------- */
+html { scroll-behavior: smooth; }
+::selection { background: #ddd6fe; color: #1e1b4b; }
+:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+img { height: auto; }
+@media (max-width: 560px) {
+  .container { padding: 0 .85rem; }
+  .section { padding-top: 1.4rem; padding-bottom: 1.4rem; }
+  .grid.cols-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .grid.cols-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .btn { min-height: 46px; }
+  .form-control { font-size: 16px; }
+}
+
+/* ---------- Admin look ---------- */
+.adm > * { animation: rise .35s ease both; }
+.adm h1 { font-size: 1.55rem; margin-bottom: 1rem; }
+.adm .card { border: 1px solid #ece8f5; border-radius: 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(76,29,149,.06); padding: 1.25rem; }
+.adm .card h3 { font-size: 1.05rem; padding-bottom: .6rem; margin-bottom: .8rem; border-bottom: 1px solid #f1edf8; }
+.adm .card h4 { margin: 1.1rem 0 .3rem; }
+.adm table th { background: #f7f5fc; border-bottom: 1px solid #ece8f5; }
+.adm tbody tr { transition: background .12s; } .adm tbody tr:hover { background: #faf8ff; }
+.adm label { color: #475569; font-size: .85rem; }
+.adm .btn.sm { border-radius: 10px; }
+.adm .table-wrap { border-radius: 12px; }
+
+/* ---------- Premium finish ---------- */
+:root { --gold: #c9a24b; --ink: #0b1020; }
+body { background: #fbfaff; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3 { letter-spacing: -.025em; }
+.section-head h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+.section-head > a { font-weight: 600; font-size: .92rem; color: var(--primary); }
+.section-head > a:hover { text-decoration: none; letter-spacing: .01em; }
+.btn { letter-spacing: 0; }
+.btn.accent { background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%); box-shadow: 0 10px 24px rgba(234,88,12,.32); }
+.btn.accent:hover { background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%); }
+.card { box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 32px rgba(76,29,149,.06); }
+.container { max-width: 1240px; }
+::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: #d9d2ea; border-radius: 10px; border: 2px solid #fbfaff; } ::-webkit-scrollbar-track { background: transparent; }

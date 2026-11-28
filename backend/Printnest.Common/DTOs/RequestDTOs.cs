@@ -80,3 +80,6 @@ public class CouponVO
     public decimal DiscountValue { get; set; } public decimal? MinOrder { get; set; } public decimal? MaxDiscount { get; set; } public bool? FirstOrderOnly { get; set; }
     public string? StartsAt { get; set; } public string? EndsAt { get; set; } public int? UsageLimit { get; set; } public bool? IsActive { get; set; }
 }
+public class CreatePaymentVO { public long OrderId { get; set; } }
+public class VerifyPaymentVO { public string? RazorpayOrderId { get; set; } public string? RazorpayPaymentId { get; set; } public string? RazorpaySignature { get; set; } }
+public class PaymentFailedVO { public string? RazorpayOrderId { get; set; } }

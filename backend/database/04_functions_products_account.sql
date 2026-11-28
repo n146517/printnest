@@ -43,7 +43,7 @@ begin
         'options', coalesce((select jsonb_agg(jsonb_build_object('option_id', o.option_id, 'code', o.code, 'name', o.name, 'input_type', o.input_type,
                 'is_required', o.is_required, 'sort_order', o.sort_order, 'groups', o.groups,
                 'values', coalesce((select jsonb_agg(jsonb_build_object('value_id', v.value_id, 'label', v.label, 'price_adjust', v.price_adjust,
-                        'price_mode', v.price_mode, 'color_hex', v.color_hex, 'image_url', v.image_url, 'is_default', v.is_default, 'sort_order', v.sort_order, 'is_active', v.is_active) order by v.sort_order, v.value_id)
+                        'price_mode', v.price_mode, 'color_hex', v.color_hex, 'image_url', v.image_url, 'is_default', v.is_default, 'sort_order', v.sort_order, 'is_active', v.is_active, 'unavailable_colours', v.unavailable_colours) order by v.sort_order, v.value_id)
                     from product_option_values v where v.option_id = o.option_id and (v.is_active or v_admin)), '[]')) order by o.sort_order, o.option_id)
             from product_options o where o.product_id = p.product_id), '[]'))
     into r;

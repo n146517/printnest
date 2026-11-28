@@ -11,7 +11,7 @@ declare
     p products%rowtype; o record; pv product_option_values%rowtype; mo record;
     sel jsonb; v_unit numeric(12,2); v_flat numeric(12,2) := 0; v_per numeric(12,2) := 0;
     v_cust jsonb := '[]'::jsonb; v_label text; v_file bigint; v_adj numeric(12,2); v_mode text; v_fname text;
-    v_qty int := p_qty; n_all int; n_ok int;
+    v_qty int := p_qty; n_all int; n_ok int; v_colour text;
 begin
     select * into p from products where product_id = p_product_id and is_active;
     if not found then return jsonb_build_object('valid', false, 'error', 'Product not found.'); end if;
@@ -25,6 +25,14 @@ begin
         select count(*) into n_ok from jsonb_array_elements(coalesce(sel->'quantities', '[]'::jsonb)) q(e)
         join product_option_values x on x.value_id = (q.e->>'value_id')::bigint and x.option_id = mo.option_id and x.is_active
         where (q.e->>'qty')::int > 0 and (q.e->>'group') in (select jsonb_array_elements_text(mo.groups));
+        select x.label into v_colour from product_options co join product_option_values x on x.option_id = co.option_id
+        join jsonb_array_elements(coalesce(p_selections, '[]'::jsonb)) s(e) on (s.e->>'option_id')::bigint = co.option_id and (s.e->>'value_id')::bigint = x.value_id
+        where co.product_id = p.product_id and co.code = 'colour' limit 1;
+        if v_colour is not null and exists (select 1 from jsonb_array_elements(coalesce(sel->'quantities', '[]'::jsonb)) q(e)
+            join product_option_values x on x.value_id = (q.e->>'value_id')::bigint and x.option_id = mo.option_id
+            where (q.e->>'qty')::int > 0 and x.unavailable_colours ? v_colour) then
+            return jsonb_build_object('valid', false, 'error', 'Some selected sizes are not available in ' || v_colour || '.');
+        end if;
         if n_ok <> n_all or exists (select 1 from jsonb_array_elements(coalesce(sel->'quantities', '[]'::jsonb)) q(e) where (q.e->>'qty')::int < 0) then
             return jsonb_build_object('valid', false, 'error', 'Invalid size selection.');
         end if;

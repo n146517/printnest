@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/logs/
+**/uploads/
+**/.vs/
+# local secrets must never be baked into an image
+**/config/appsettings.Development.json
+**/*.user
+Dockerfile
+.dockerignore
+database/

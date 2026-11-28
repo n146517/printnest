@@ -115,7 +115,7 @@ begin
     select * into cust from customers where customer_id = p_user_id for update;   -- serialises concurrent checkouts per customer
     if not found or not cust.is_active then return err(6, 'Account not available.'); end if;
     if v_ship is null then return err(3, 'Delivery address is required.'); end if;
-    if v_method not in ('COD', 'UPI', 'Bank Transfer') then return err(3, 'Invalid payment method.'); end if;
+    if v_method not in ('COD', 'UPI', 'Bank Transfer', 'Online') then return err(3, 'Invalid payment method.'); end if;
     select cart_id into v_cart from carts where customer_id = p_user_id;
     for r in select * from cart_items where cart_id = v_cart order by cart_item_id loop
         c := calc_price(r.product_id, r.quantity, r.selections);

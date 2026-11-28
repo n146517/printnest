@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,7 +22,7 @@ public class AuthBL
     public DbResult RequestOtp(OtpRequestVO vo)
     {
         if (!Normalize(vo.Identifier, vo.UserType, out var id, out var type, out var error)) return DbResult.Fail(ResultCodes.VALIDATION_ERROR, error);
-        var otp = AppConfig.OtpDevMode ? AppConfig.OtpDevCode : RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var otp = AppConfig.OtpDevMode ? AppConfig.OtpDevCode : RandomNumberGenerator.GetInt32(0, 10_000).ToString("D4");
         AuthDA? da = null;
         try
         {
@@ -57,7 +57,7 @@ public class AuthBL
     {
         if (!Normalize(vo.Identifier, vo.UserType, out var id, out var type, out var error)) return DbResult.Fail(ResultCodes.VALIDATION_ERROR, error);
         var otp = vo.Otp?.Trim() ?? "";
-        if (otp.Length != 6 || !otp.All(char.IsDigit)) return DbResult.Fail(ResultCodes.VALIDATION_ERROR, "Enter the 6-digit OTP.");
+        if (otp.Length != 4 || !otp.All(char.IsDigit)) return DbResult.Fail(ResultCodes.VALIDATION_ERROR, "Enter the 4-digit OTP.");
         AuthDA? da = null;
         try
         {

@@ -10,7 +10,7 @@ export interface ProductCard {
   product_id: number; name: string; slug: string; short_description: string | null; category_id: number; category_name: string;
   base_price: number; compare_price?: number | null; starting_compare?: number | null; min_quantity: number; unit_label: string; starting_price: number; is_available: boolean; is_featured: boolean; popularity: number; rating_avg?: number | null; rating_count?: number; image_url: string | null;
 }
-export interface OptionValue { value_id?: number; label: string; price_adjust: number; price_mode: 'per_unit' | 'flat'; is_default: boolean; is_active: boolean; color_hex?: string | null; image_url?: string | null; }
+export interface OptionValue { value_id?: number; label: string; price_adjust: number; price_mode: 'per_unit' | 'flat'; is_default: boolean; is_active: boolean; color_hex?: string | null; image_url?: string | null; unavailable_colours?: string[]; }
 export interface ProductOption { option_id?: number; code: string; name: string; input_type: 'select' | 'file' | 'text' | 'matrix'; is_required: boolean; groups?: string[]; values: OptionValue[]; }
 export interface ProductDetail extends ProductCard {
   description: string | null; quantity_step: number; rating_avg: number | null; rating_count: number; delivered_orders: number; images: { image_url: string; is_primary: boolean }[];

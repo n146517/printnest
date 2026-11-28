@@ -32,6 +32,8 @@ public sealed class CatalogController : BaseApiController
     [HttpPost("cart-quote")]
     public ActionResult CartQuote([FromBody] CartQuoteVO? vo) => vo is null ? BadBody() : Map(_bl.CartQuote(vo));
 
+    [HttpGet("pincode/{pin}")]
+    public ActionResult Pincode(string pin) => Map(new PincodeBL().Lookup(pin));
     [HttpPost("quote")]
     public ActionResult Quote([FromBody] QuoteVO? vo) => vo is null ? BadBody() : Map(_bl.Quote(vo));
 }

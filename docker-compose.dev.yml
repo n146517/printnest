@@ -1,0 +1,25 @@
+# Local development helpers: only PostgreSQL + Redis in Docker, API and Angular run on your machine.
+#   docker compose -f docker-compose.dev.yml up -d
+# Then set in backend/Printnest.WebServices.RestAPI/config/appsettings.Development.json:
+#   "ConnectionStrings": { "Default": "Host=localhost;Port=5433;Database=printnest;Username=printnest;Password=devpass" },
+#   "Redis": { "Connection": "localhost:6379" }
+name: printnest-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: printnest
+      POSTGRES_USER: printnest
+      POSTGRES_PASSWORD: devpass
+    ports: ["5433:5432"]
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+      - ./backend/database:/docker-entrypoint-initdb.d:ro
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+
+volumes:
+  pgdata-dev:

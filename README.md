@@ -46,3 +46,29 @@ categories (incl. header menu), pricing (tax %, delivery), coupons, reviews (hid
 - Prices include GST; the GST part is shown as "included". Visitors can add to cart without logging in; the cart moves into the account at checkout.
 - Reviews are written only by customers who received the product. No sample reviews are shipped.
 - Uploaded logos/artwork are private (owner and admin only). Site images are served from `/media`.
+
+## Docker (PostgreSQL + Redis + API + web)
+```powershell
+copy .env.example .env      # set DB_PASSWORD, JWT_KEY, OTP_HMAC_KEY (and SMS/SMTP, Razorpay keys for production)
+docker compose up -d --build
+```
+Open http://localhost:8080 (nginx serves the Angular app and proxies `/api` and `/media` to the API; the API and database are not published).
+- The database is created from `backend/database/*.sql` on the first start with an empty volume. To reset: `docker compose down -v`.
+- Trying it without an SMS provider: set `APP_ENV=Development` and `OTP_DEV_MODE=true` in `.env` (every OTP is `1234`). Never do this on a public server.
+- Uploaded artwork is kept in the `appdata` volume, database in `pgdata`.
+
+## Performance and caching
+Cache storage is Redis when `Redis:Connection` is set (docker compose sets it), otherwise an in-memory cache. If Redis is down the API keeps working from PostgreSQL.
+| What | Where | Lifetime |
+|---|---|---|
+| Home, categories, settings, product list/detail | Redis, cleared when an admin saves a product, category, banner, setting or review | 1-30 min |
+| Price quotes (product page, cart) | Redis, same invalidation (requests with uploaded files are not cached) | 1 min |
+| Product reviews list | Redis, cleared when a review is saved or moderated | 2 min |
+| Pincode directory | Redis -> `pn.pincodes` table -> India Post API (each pincode fetched once, then stored) | 30 days |
+| Admin dashboard | Redis | 30 s |
+| Rate limits (OTP 30/min, pincode 90/min, payments 60/min per IP) | Redis counters, shared by all API containers | 1 min window |
+| Categories in the browser | Angular `Api.getCached` | 5 min |
+
+Never cached: cart, orders, profile, addresses, login/OTP, payments (user-specific or money-related).
+Local development with Redis/PostgreSQL in Docker: `docker compose -f docker-compose.dev.yml up -d` (see the comments in that file).
+nginx (Docker) gzip-compresses responses, caches hashed JS/CSS for a year and always revalidates `index.html`.

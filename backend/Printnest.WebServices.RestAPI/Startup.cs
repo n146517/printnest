@@ -1,5 +1,4 @@
 using System.Text;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
@@ -31,6 +30,8 @@ public class Startup
         AppConfig.LoadParameters(ConfigurationRoot);
         if (AppConfig.OtpDevMode && !env.IsDevelopment())
             throw new InvalidOperationException("Otp:DevMode must not be enabled outside the Development environment.");
+        var redis = ConfigurationRoot["Redis:Connection"];
+        if (!string.IsNullOrWhiteSpace(redis)) Printnest.Common.Caching.AppCache.Backend = new RedisCacheBackend(redis);
         LogWriter.Configure(AppConfig.LogDirectory, LoggingLevel.Info);
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
     }
@@ -71,13 +72,6 @@ public class Startup
             c.AddSecurityRequirement(new OpenApiSecurityRequirement { { new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }, Array.Empty<string>() } });
         });
 
-        // Per-IP throttle for the OTP endpoints (the database enforces per-identifier cooldown, hourly cap and attempt limits).
-        services.AddRateLimiter(o =>
-        {
-            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
-        });
         services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = AppConfig.MaxUploadMb * 1024L * 1024L + 1024 * 1024);
     }
 
@@ -93,9 +87,9 @@ public class Startup
         }
         app.UseRouting();
         app.UseCors();
-        app.UseRateLimiter();
+        app.UseMiddleware<RateLimitMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.UseEndpoints(e => e.MapControllers());
+        app.UseEndpoints(e => { e.MapControllers(); e.MapGet("/health", () => Results.Ok(new { status = "ok" })); });
     }
 }

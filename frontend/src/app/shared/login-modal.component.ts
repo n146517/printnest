@@ -1,48 +1,29 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { AuthService } from '../core/services/auth.service';
-import { errMsg } from '../core/services/api.service';
+import { Component, inject, viewChild } from '@angular/core';
 import { LoginPromptService } from '../core/services/login-prompt.service';
+import { OtpLoginComponent } from '../auth/otp-login.component';
 
+/** Login popup shown when a guest proceeds to checkout (or taps the account icon). The guest cart is kept and moved to the account after login. */
 @Component({
   selector: 'app-login-modal',
-  imports: [FormsModule],
+  imports: [OtpLoginComponent],
   template: `@if (prompt.open()) {
   <div class="scrim" (click)="close()"></div>
-  <div class="box card" role="dialog" aria-modal="true" aria-label="Login">
-    <div class="row between"><h3>Login to continue</h3><button class="x" (click)="close()" aria-label="Close">&times;</button></div>
-    <p class="muted small">{{ step() === 1 ? 'Enter your mobile number or email. We will send a one-time password. Your design is saved.' : 'Enter the 6-digit OTP sent to ' + identifier + '.' }}</p>
-    @if (error()) { <div class="alert error">{{ error() }}</div> } @if (info()) { <div class="alert info">{{ info() }}</div> }
-    @if (step() === 1) {
-      <form (ngSubmit)="send()"><div class="field"><label>Mobile number or email</label><input class="form-control" name="id" [(ngModel)]="identifier" required inputmode="email" autocomplete="username" placeholder="9876543210 or you@example.com"></div>
-        <button class="btn block" [disabled]="busy() || !identifier.trim()">{{ busy() ? 'Sending...' : 'Send OTP' }}</button></form>
-    } @else {
-      <form (ngSubmit)="verify()"><div class="field"><label>One-time password</label><input class="form-control otp" name="otp" [(ngModel)]="otp" required maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="------"></div>
-        <button class="btn block" [disabled]="busy() || otp.length !== 6">{{ busy() ? 'Verifying...' : 'Verify & Continue' }}</button></form>
-      <div class="row between links"><button class="link" (click)="send(true)" [disabled]="wait() > 0 || busy()">{{ wait() > 0 ? 'Resend in ' + wait() + 's' : 'Resend OTP' }}</button><button class="link" (click)="step.set(1)">Change</button></div>
-    }
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="lm-title">
+    <button class="x" (click)="close()" aria-label="Close">&times;</button>
+    <div class="head"><img src="assets/img/logo.svg" width="40" height="40" alt=""><div><h3 id="lm-title">{{ prompt.title() }}</h3><p>{{ prompt.subtitle() }}</p></div></div>
+    <app-otp-login userType="Customer" (done)="prompt.close(true)" />
+    <p class="safe">&#128274; Your cart is saved. We never share your number.</p>
   </div> }`,
-  styles: [`.scrim{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:300}.box{position:fixed;z-index:310;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,94vw)}
-  .x{background:none;border:0;font-size:1.8rem;cursor:pointer;line-height:1}.otp{letter-spacing:.6em;text-align:center;font-size:1.3rem}.links{margin-top:.75rem}.link{background:none;border:0;color:var(--primary);cursor:pointer;font:inherit}.link:disabled{color:var(--muted)}`]
+  styles: [`.scrim{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:300;animation:fade .2s ease}
+  .box{position:fixed;z-index:310;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,94vw);max-height:94vh;overflow-y:auto;background:#fff;border-radius:22px;padding:1.6rem 1.5rem 1.2rem;box-shadow:0 30px 70px rgba(15,23,42,.3);animation:pop .22s ease}
+  .x{position:absolute;right:.8rem;top:.6rem;width:36px;height:36px;border-radius:50%;border:0;background:#f1f5f9;font-size:1.4rem;line-height:1;cursor:pointer;color:#475569}.x:hover{background:#e2e8f0}
+  .head{display:flex;gap:.8rem;align-items:center;margin-bottom:1.2rem;padding-right:2rem}.head h3{margin:0;font-size:1.2rem}.head p{margin:.1rem 0 0;font-size:.85rem;color:var(--muted)}
+  .safe{text-align:center;font-size:.78rem;color:var(--muted);margin:1rem 0 0}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}@keyframes fade{from{opacity:0}}
+  @media (max-width:520px){.box{top:auto;bottom:0;transform:translateX(-50%);width:100vw;border-radius:22px 22px 0 0;animation:none}}`]
 })
-export class LoginModalComponent implements OnDestroy {
-  prompt = inject(LoginPromptService); private auth = inject(AuthService);
-  step = signal(1); busy = signal(false); error = signal(''); info = signal(''); wait = signal(0); identifier = ''; otp = ''; private t?: ReturnType<typeof setInterval>;
-  send(resend = false) {
-    this.busy.set(true); this.error.set('');
-    this.auth.requestOtp(this.identifier.trim(), 'Customer', resend).subscribe({
-      next: r => { this.busy.set(false); this.step.set(2); this.otp = ''; this.info.set(r.dev_mode ? 'Development mode: use the configured OTP.' : 'OTP sent.'); clearInterval(this.t); this.wait.set(r.resend_after_seconds);
-        this.t = setInterval(() => { this.wait.update(w => Math.max(0, w - 1)); if (!this.wait()) clearInterval(this.t); }, 1000); },
-      error: e => { this.busy.set(false); this.error.set(errMsg(e)); }
-    });
-  }
-  verify() {
-    this.busy.set(true); this.error.set('');
-    this.auth.verifyOtp(this.identifier.trim(), 'Customer', this.otp.trim()).subscribe({
-      next: r => { this.auth.setSession(r); this.busy.set(false); this.step.set(1); this.identifier = ''; this.prompt.close(true); },
-      error: e => { this.busy.set(false); this.error.set(errMsg(e)); }
-    });
-  }
-  close() { this.step.set(1); this.error.set(''); this.prompt.close(false); }
-  ngOnDestroy() { clearInterval(this.t); }
+export class LoginModalComponent {
+  prompt = inject(LoginPromptService);
+  private form = viewChild(OtpLoginComponent);
+  close() { this.form()?.reset(); this.prompt.close(false); }
 }

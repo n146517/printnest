@@ -1,75 +1,63 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '../core/services/auth.service';
-import { errMsg } from '../core/services/api.service';
+import { LoginResult } from '../core/models/models';
+import { OtpLoginComponent } from './otp-login.component';
 
-/** OTP login used by both customers (/login) and admin (/admin/login). No passwords. */
+/** Full-page OTP login for customers (/login) and admin (/admin/login). No passwords. */
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [RouterLink, OtpLoginComponent],
   template: `
-  <div class="wrap"><div class="card box">
-    <a routerLink="/" class="brand"><img src="assets/img/logo.svg" width="40" height="40" alt=""><span>Printnest<small>.in</small></span></a>
-    <h2>{{ admin ? 'Admin Login' : 'Login or Sign up' }}</h2>
-    <p class="muted small">{{ step() === 1 ? (admin ? 'Enter your authorized mobile number or email to receive an OTP.' : 'Enter your mobile number or email. We will send a one-time password. New here? An account is created automatically.') : 'Enter the 6-digit OTP sent to ' + identifier + '.' }}</p>
-    @if (error()) { <div class="alert error">{{ error() }}</div> }
-    @if (info()) { <div class="alert info">{{ info() }}</div> }
-    @if (step() === 1) {
-      <form (ngSubmit)="send()" #f="ngForm">
-        <div class="field"><label for="id">Mobile number or email</label>
-          <input id="id" class="form-control" name="identifier" [(ngModel)]="identifier" required autocomplete="username" inputmode="email" placeholder="9876543210 or you@example.com"></div>
-        <button class="btn block" [disabled]="busy() || f.invalid">{{ busy() ? 'Sending...' : 'Send OTP' }}</button>
-      </form>
-    } @else {
-      <form (ngSubmit)="verify()" #g="ngForm">
-        <div class="field"><label for="otp">One-time password</label>
-          <input id="otp" class="form-control otp" name="otp" [(ngModel)]="otp" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="------"></div>
-        <button class="btn block" [disabled]="busy() || g.invalid">{{ busy() ? 'Verifying...' : 'Verify & Continue' }}</button>
-      </form>
-      <div class="row between links">
-        <button class="link" (click)="resend()" [disabled]="wait() > 0 || busy()">{{ wait() > 0 ? 'Resend OTP in ' + wait() + 's' : 'Resend OTP' }}</button>
-        <button class="link" (click)="step.set(1); error.set(''); info.set('')">Change number / email</button>
+  <div class="page" [class.adm]="admin">
+    <aside class="art">
+      <a routerLink="/" class="brand light"><img src="assets/img/logo.svg" width="38" height="38" alt=""><span>Printnest<small>.in</small></span></a>
+      @if (admin) {
+        <div class="pitch"><h1>Admin panel</h1><p>Manage orders, products, pricing and website content.</p></div>
+      } @else {
+        <div class="pitch"><h1>Your logo on everything.</h1><p>Custom T-shirts, uniforms, badges, ID cards and corporate gifts. Order from just a few pieces.</p>
+          <ul class="perks">
+            <li><span>&#127912;</span><div><b>Free design preview</b><small>Approve before we print</small></div></li>
+            <li><span>&#128176;</span><div><b>Bulk discounts</b><small>Lower price as you order more</small></div></li>
+            <li><span>&#128666;</span><div><b>Delivery across India</b><small>Tracked shipping</small></div></li>
+            <li><span>&#128274;</span><div><b>Secure OTP login</b><small>No passwords to remember</small></div></li>
+          </ul></div>
+      }
+      <span class="ring r1"></span><span class="ring r2"></span>
+    </aside>
+    <main class="side">
+      <a routerLink="/" class="brand mob"><img src="assets/img/logo.svg" width="34" height="34" alt=""><span>Printnest<small>.in</small></span></a>
+      <div class="formbox">
+        <h2>{{ admin ? 'Admin sign in' : 'Welcome' }}</h2>
+        <p class="muted sub">{{ admin ? 'Sign in with your authorised mobile number or email.' : 'Log in or create an account with a one-time password.' }}</p>
+        <app-otp-login [userType]="admin ? 'Admin' : 'Customer'" (done)="onDone($event)" />
+        <p class="foot">@if (admin) { <a routerLink="/">&larr; Back to website</a> }
+          @else { By continuing you agree to our <a routerLink="/terms">Terms</a> and <a routerLink="/privacy">Privacy Policy</a>. }</p>
       </div>
-    }
-    <p class="small center muted switch">@if (admin) { <a routerLink="/login">Customer login</a> } @else { <a routerLink="/admin/login">Admin login</a> }</p>
-  </div></div>`,
-  styles: [`.wrap{min-height:100vh;display:grid;place-items:center;padding:1rem;background:linear-gradient(135deg,var(--primary-soft),#fff7ed)}
-  .box{width:100%;max-width:420px;padding:1.5rem}.brand{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.4rem;color:var(--primary-dark);text-decoration:none!important;margin-bottom:1rem}.brand small{color:var(--accent)}
-  .otp{letter-spacing:.6em;text-align:center;font-size:1.3rem}.links{margin-top:1rem}.link{background:none;border:0;color:var(--primary);cursor:pointer;font:inherit;padding:.4rem 0}.link:disabled{color:var(--muted);cursor:default}.switch{margin-top:1rem}`]
+      @if (!admin) { <a routerLink="/products" class="skip">Continue shopping without login &rarr;</a> }
+    </main>
+  </div>`,
+  styles: [`
+  .page{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#fff}
+  .art{position:relative;overflow:hidden;background:linear-gradient(145deg,#1e1b4b 0%,#5b21b6 55%,#db2777 100%);color:#fff;padding:2.5rem 3rem;display:flex;flex-direction:column}
+  .adm .art{background:linear-gradient(145deg,#0f172a 0%,#1e1b4b 60%,#4c1d95 100%)}
+  .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.4rem;color:var(--ink);text-decoration:none!important;position:relative;z-index:1}.brand small{color:var(--accent)}.brand.light{color:#fff}.brand.light small{color:#fdba74}
+  .pitch{margin:auto 0;position:relative;z-index:1;max-width:460px}.pitch h1{color:#fff;font-size:clamp(2rem,3.6vw,3rem);line-height:1.1;margin-bottom:.8rem}.pitch p{color:#e9d5ff;font-size:1.05rem}
+  .perks{list-style:none;padding:0;margin:2rem 0 0;display:grid;gap:.9rem}.perks li{display:flex;gap:.8rem;align-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);border-radius:14px;padding:.7rem .9rem}
+  .perks span{font-size:1.4rem}.perks b{display:block;font-size:.95rem}.perks small{color:#ddd6fe}
+  .ring{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.15)}.r1{width:520px;height:520px;right:-220px;top:-180px;background:rgba(255,255,255,.05)}.r2{width:340px;height:340px;left:-140px;bottom:-140px;background:rgba(249,115,22,.18);border:0;filter:blur(10px)}
+  .side{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.25rem;background:linear-gradient(180deg,#fff,#faf8ff)}
+  .formbox{width:100%;max-width:400px;animation:rise .45s ease both}.formbox h2{font-size:1.9rem;margin-bottom:.3rem}.sub{margin-bottom:1.5rem}
+  .foot{font-size:.8rem;color:var(--muted);text-align:center;margin-top:1.4rem}.skip{margin-top:2rem;font-size:.9rem;font-weight:600}
+  .mob{display:none}
+  @media (max-width:880px){.page{grid-template-columns:minmax(0,1fr)}.art{display:none}.side{justify-content:flex-start;padding-top:2rem}.mob{display:flex;margin-bottom:2.2rem}.formbox h2{font-size:1.6rem}}`]
 })
-export class LoginComponent implements OnDestroy {
-  private auth = inject(AuthService); private router = inject(Router); private route = inject(ActivatedRoute);
+export class LoginComponent {
+  private router = inject(Router); private route = inject(ActivatedRoute);
   admin = !!this.route.snapshot.data['admin'];
-  step = signal(1); busy = signal(false); error = signal(''); info = signal(''); wait = signal(0);
-  identifier = ''; otp = ''; private timer?: ReturnType<typeof setInterval>;
-  private type = (this.admin ? 'Admin' : 'Customer') as 'Admin' | 'Customer';
-
-  send(resend = false) {
-    this.busy.set(true); this.error.set(''); this.info.set('');
-    this.auth.requestOtp(this.identifier.trim(), this.type, resend).subscribe({
-      next: r => { this.busy.set(false); this.step.set(2); this.otp = ''; this.startWait(r.resend_after_seconds);
-        this.info.set(r.dev_mode ? 'Development mode: use the OTP configured in appsettings (Otp:DevCode).' : 'OTP sent. It is valid for ' + Math.round(r.expires_in_seconds / 60) + ' minutes.'); },
-      error: e => { this.busy.set(false); this.error.set(errMsg(e)); }
-    });
+  onDone(r: LoginResult) {
+    const ret = this.route.snapshot.queryParamMap.get('returnUrl');
+    const safe = ret && ret.startsWith('/') && !ret.startsWith('//') ? ret : null;
+    if (this.admin) this.router.navigateByUrl('/admin/dashboard');
+    else this.router.navigateByUrl(safe ?? '/');
   }
-  resend() { this.send(true); }
-  verify() {
-    this.busy.set(true); this.error.set('');
-    this.auth.verifyOtp(this.identifier.trim(), this.type, this.otp.trim()).subscribe({
-      next: r => {
-        this.auth.setSession(r);
-        const ret = this.route.snapshot.queryParamMap.get('returnUrl');
-        if (this.admin) this.router.navigateByUrl('/admin/dashboard');
-        else if (r.user.is_new) this.router.navigate(['/account'], { queryParams: { welcome: 1, returnUrl: ret } });
-        else this.router.navigateByUrl(ret && ret.startsWith('/') ? ret : '/');
-      },
-      error: e => { this.busy.set(false); this.error.set(errMsg(e)); }
-    });
-  }
-  private startWait(s: number) {
-    clearInterval(this.timer); this.wait.set(s);
-    this.timer = setInterval(() => { this.wait.update(w => Math.max(0, w - 1)); if (this.wait() === 0) clearInterval(this.timer); }, 1000);
-  }
-  ngOnDestroy() { clearInterval(this.timer); }
 }

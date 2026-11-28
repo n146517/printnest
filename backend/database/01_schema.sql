@@ -138,7 +138,8 @@ create table product_option_values (
     sort_order   int not null default 0,
     is_active    boolean not null default true,
     color_hex    varchar(9),      -- swatch colour for colour options
-    image_url    varchar(400)     -- product image shown when this value (colour) is selected
+    image_url    varchar(400),    -- product image shown when this value (colour) is selected
+    unavailable_colours jsonb not null default '[]'::jsonb   -- size values only: colour labels this size is NOT available in
 );
 create index ix_option_values_option on product_option_values (option_id);
 
@@ -187,7 +188,7 @@ create table orders (
         check (status in ('Pending','Confirmed','Processing','Printing','Ready for Dispatch','Shipped','Delivered','Cancelled')),
     payment_status   varchar(20) not null default 'Pending'
         check (payment_status in ('Pending','Paid','Failed','Refunded')),
-    payment_method   varchar(20) not null default 'COD' check (payment_method in ('COD','UPI','Bank Transfer')),
+    payment_method   varchar(20) not null default 'COD' check (payment_method in ('COD','UPI','Bank Transfer','Online')),
     subtotal         numeric(12,2) not null,      -- goods total, GST included
     tax_percent      numeric(5,2) not null,
     tax_amount       numeric(12,2) not null,      -- GST contained in (subtotal - discount)
@@ -248,10 +249,22 @@ create table payments (
     amount     numeric(12,2) not null,
     status     varchar(20) not null default 'Pending',
     reference  varchar(80),
+    gateway_order_id varchar(60),   -- Razorpay order id (order_xxx); reference holds the gateway payment id (pay_xxx)
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
+create index ix_payments_gateway_order on payments (gateway_order_id);
 create index ix_payments_order on payments (order_id);
+
+-- Pincode directory. Filled on first lookup from the India Post API (write-through), so every pincode is fetched at most once.
+create table pincodes (
+    pincode    char(6) primary key,
+    state      varchar(80) not null,
+    country    varchar(40) not null default 'India',
+    cities     jsonb not null default '[]'::jsonb,   -- districts for this pincode
+    areas      jsonb not null default '[]'::jsonb,   -- post office / area names
+    updated_at timestamptz not null default now()
+);
 
 create table website_banners (
     banner_id  bigint generated always as identity primary key,

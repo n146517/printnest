@@ -36,9 +36,10 @@ begin
     if v_last is not null and v_last > now() - make_interval(secs => v_cooldown) then
         return err(3, 'Please wait ' || ceil(extract(epoch from (v_last + make_interval(secs => v_cooldown) - now())))::int || ' seconds before requesting another OTP.');
     end if;
-    if v_count >= v_cap then
-        return err(3, 'Too many OTP requests. Please try again after some time.');
-    end if;
+    -- TEMP DISABLED: hourly OTP cap (re-enable before production)
+    -- if v_count >= v_cap then
+    --     return err(3, 'Too many OTP requests. Please try again after some time.');
+    -- end if;
 
     -- Unknown admin identifiers get the same response but no OTP row (no account enumeration).
     if not v_known then return ok(jsonb_build_object('send', false)); end if;
